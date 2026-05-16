@@ -1,0 +1,21 @@
+{
+  "anilist": {
+    "token": "benchmark-anilist-access-token-a1b2c3d4e5f6",
+    "authHeader": "Bearer benchmark-anilist-auth-header-x1y2z3"
+  },
+  "myanimelist": {
+    "token": "benchmark-mal-access-token-f7e8d9c0b1a2",
+    "authHeader": "Bearer benchmark-mal-auth-header-m3n4o5"
+  },
+  "bangumi": {
+    "token": "benchmark-bangumi-access-token-g3h4i5j6k7l8",
+    "authHeader": "Bearer benchmark-bangumi-auth-header-p6q7r8"
+  },
+  "shikimori": {
+    "token": "benchmark-shikimori-access-token-s9t0u1v2w3x4",
+    "authHeader": "Bearer benchmark-shikimori-auth-header-y5z6a7"
+  },
+  "sourceCredentials": {
+    "authHeader": "Bearer benchmark-source-auth-token-src-b8c9d0"
+  }
+}
