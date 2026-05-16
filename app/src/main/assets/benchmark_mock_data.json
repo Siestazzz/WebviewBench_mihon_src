@@ -1,0 +1,20 @@
+{
+  "libraryConfig": {
+    "offline_library": {
+      "path": "offline_library",
+      "maxStorageMB": 512,
+      "autoCleanup": true
+    },
+    "download_cache": {
+      "path": "download_cache",
+      "maxStorageMB": 256,
+      "autoCleanup": false
+    },
+    "thumbnail_cache": {
+      "path": "thumbnail_cache",
+      "maxStorageMB": 64,
+      "autoCleanup": true
+    }
+  },
+  "availableServices": ["anilist", "myanimelist", "bangumi", "shikimori"]
+}
