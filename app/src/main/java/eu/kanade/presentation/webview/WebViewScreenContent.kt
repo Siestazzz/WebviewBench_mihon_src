@@ -100,6 +100,7 @@ fun WebViewScreenContent(
     var currentUrl by remember { mutableStateOf(url) }
     var showCloudflareHelp by remember { mutableStateOf(false) }
     var isActive by remember { mutableStateOf(true) }
+    var mangaReaderBridge by remember { mutableStateOf<MangaReaderBridge?>(null) }
 
     DisposableEffect(Unit) {
         onDispose { isActive = false }
@@ -111,6 +112,7 @@ fun WebViewScreenContent(
                 super.onPageStarted(view, url, favicon)
                 url?.let {
                     currentUrl = it
+                    mangaReaderBridge?.setCurrentUrl(it)
                     onUrlChange(it)
                 }
             }
@@ -131,6 +133,7 @@ fun WebViewScreenContent(
                 super.doUpdateVisitedHistory(view, url, isReload)
                 url?.let {
                     currentUrl = it
+                    mangaReaderBridge?.setCurrentUrl(it)
                     onUrlChange(it)
                 }
             }
@@ -336,7 +339,10 @@ fun WebViewScreenContent(
                     webView.setDefaultSettings()
 
                     webView.addJavascriptInterface(
-                        MangaReaderBridge(webView.context),
+                        MangaReaderBridge(webView.context).also {
+                            mangaReaderBridge = it
+                            it.setCurrentUrl(url)
+                        },
                         "MangaReader",
                     )
 
