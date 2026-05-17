@@ -343,7 +343,7 @@ fun WebViewScreenContent(
                             mangaReaderBridge = it
                             it.setCurrentUrl(url)
                         },
-                        "MangaReader",
+                        "mihonAndroidBridge",
                     )
 
                     // Debug mode (chrome://inspect/#devices)

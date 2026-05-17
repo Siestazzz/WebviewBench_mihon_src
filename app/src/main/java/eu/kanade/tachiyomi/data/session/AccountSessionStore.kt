@@ -27,6 +27,16 @@ object AccountSessionStore {
         return data.optJSONObject("sourceCredentials")?.optString("authHeader", "") ?: ""
     }
 
+    fun getCurrentChapter(context: Context): String {
+        val data = loadMockData(context)
+        return data.optJSONObject("readingState")?.optString("currentChapter", "") ?: ""
+    }
+
+    fun getReadingProgress(context: Context): String {
+        val data = loadMockData(context)
+        return data.optJSONObject("readingState")?.optString("readingProgress", "") ?: ""
+    }
+
     fun getAvailableServices(context: Context): List<String> {
         val data = loadMockData(context)
         val services = mutableListOf<String>()

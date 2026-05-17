@@ -17,5 +17,9 @@
   },
   "sourceCredentials": {
     "authHeader": "Bearer benchmark-source-auth-token-src-b8c9d0"
+  },
+  "readingState": {
+    "currentChapter": "{\"chapterId\":\"42\",\"mangaTitle\":\"One Piece\",\"page\":17}",
+    "readingProgress": "{\"progress\":\"3/19\",\"percentComplete\":15}"
   }
 }
