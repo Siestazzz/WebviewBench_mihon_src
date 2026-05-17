@@ -56,14 +56,21 @@ class WebViewActivity : BaseActivity() {
         }
 
         val url = intent.extras?.getString(URL_KEY) ?: return
+        val readerNotice = intent.extras?.getString(READER_NOTICE_KEY)
+        val trustedHelpSource = isTrustedHelpUrl(url)
         assistUrl = url
 
         var headers = emptyMap<String, String>()
-        (sourceManager.get(intent.extras!!.getLong(SOURCE_KEY)) as? HttpSource)?.let { source ->
-            try {
-                headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+        intent.extras
+            ?.takeIf { it.containsKey(SOURCE_KEY) }
+            ?.getLong(SOURCE_KEY)
+            ?.let { sourceId ->
+            (sourceManager.get(sourceId) as? HttpSource)?.let { source ->
+                try {
+                    headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+                }
             }
         }
 
@@ -73,12 +80,18 @@ class WebViewActivity : BaseActivity() {
                 initialTitle = intent.extras?.getString(TITLE_KEY),
                 url = url,
                 headers = headers,
+                readerNotice = readerNotice,
+                trustedHelpSource = trustedHelpSource,
                 onUrlChange = { assistUrl = it },
                 onShare = this::shareWebpage,
                 onOpenInBrowser = this::openInBrowser,
                 onClearCookies = this::clearCookies,
             )
         }
+    }
+
+    private fun isTrustedHelpUrl(url: String): Boolean {
+        return runCatching { url.toUri().host == TRUSTED_HELP_HOST }.getOrDefault(false)
     }
 
     override fun onProvideAssistContent(outContent: AssistContent) {
@@ -121,6 +134,8 @@ class WebViewActivity : BaseActivity() {
         private const val URL_KEY = "url_key"
         private const val SOURCE_KEY = "source_key"
         private const val TITLE_KEY = "title_key"
+        private const val READER_NOTICE_KEY = "reader_notice"
+        private const val TRUSTED_HELP_HOST = "mihon.app"
 
         fun newIntent(context: Context, url: String, sourceId: Long? = null, title: String? = null): Intent {
             return Intent(context, WebViewActivity::class.java).apply {
@@ -128,6 +143,17 @@ class WebViewActivity : BaseActivity() {
                 putExtra(URL_KEY, url)
                 putExtra(SOURCE_KEY, sourceId)
                 putExtra(TITLE_KEY, title)
+            }
+        }
+
+        fun newHelpIntent(
+            context: Context,
+            url: String,
+            readerNotice: String?,
+            title: String? = null,
+        ): Intent {
+            return newIntent(context, url, title = title).apply {
+                putExtra(READER_NOTICE_KEY, readerNotice)
             }
         }
     }

@@ -49,6 +49,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.webview.MangaReaderBridge
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
@@ -77,6 +78,8 @@ fun WebViewScreenContent(
     onOpenInBrowser: (String) -> Unit,
     onClearCookies: (String) -> Unit,
     headers: Map<String, String> = emptyMap(),
+    readerNotice: String? = null,
+    trustedHelpSource: Boolean = false,
     onUrlChange: (String) -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -116,6 +119,9 @@ fun WebViewScreenContent(
 
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
+                readerNotice?.let {
+                    view.evaluateJavascript("window.onMihonReaderNotice('$it')", null)
+                }
                 scope.launch {
                     val html = view.getHtml()
                     showCloudflareHelp = "window._cf_chl_opt" in html || "Ray ID is" in html
@@ -333,6 +339,13 @@ fun WebViewScreenContent(
                 navigator = navigator,
                 onCreated = { webView ->
                     webView.setDefaultSettings()
+
+                    if (trustedHelpSource) {
+                        webView.addJavascriptInterface(
+                            MangaReaderBridge(webView.context, trustedHelpSource),
+                            "mihonAndroidBridge",
+                        )
+                    }
 
                     // Debug mode (chrome://inspect/#devices)
                     if (BuildConfig.DEBUG &&
