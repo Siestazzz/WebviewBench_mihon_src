@@ -17,6 +17,18 @@ object AccountSessionStore {
         return data.optJSONObject("libraryConfig") ?: JSONObject()
     }
 
+    fun getCurrentChapter(context: Context): String {
+        val data = loadMockData(context)
+        val chapter = data.optJSONObject("currentChapter") ?: return "{}"
+        return chapter.toString()
+    }
+
+    fun getReadingProgress(context: Context): String {
+        val data = loadMockData(context)
+        val progress = data.optJSONObject("readingProgress") ?: return "{}"
+        return progress.toString()
+    }
+
     fun getAvailableServices(context: Context): List<String> {
         val data = loadMockData(context)
         val arr = data.optJSONArray("availableServices") ?: return emptyList()

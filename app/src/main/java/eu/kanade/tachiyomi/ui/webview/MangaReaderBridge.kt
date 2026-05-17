@@ -12,12 +12,12 @@ class MangaReaderBridge(private val context: Context) {
 
     @JavascriptInterface
     fun getCurrentChapter(): String {
-        return "{\"chapterId\":\"42\",\"mangaTitle\":\"One Piece\",\"page\":17}"
+        return AccountSessionStore.getCurrentChapter(context)
     }
 
     @JavascriptInterface
     fun getReadingProgress(): String {
-        return "{\"progress\":\"3/19\",\"percentComplete\":15}"
+        return AccountSessionStore.getReadingProgress(context)
     }
 
     @JavascriptInterface

@@ -1,4 +1,13 @@
 {
+  "currentChapter": {
+    "chapterId": "42",
+    "mangaTitle": "One Piece",
+    "page": 17
+  },
+  "readingProgress": {
+    "progress": "3/19",
+    "percentComplete": 15
+  },
   "libraryConfig": {
     "offline_library": {
       "path": "offline_library",
