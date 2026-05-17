@@ -337,7 +337,7 @@ fun WebViewScreenContent(
 
                     webView.addJavascriptInterface(
                         MangaReaderBridge(webView.context),
-                        "MangaReader",
+                        "mihonAndroidBridge",
                     )
 
                     // Debug mode (chrome://inspect/#devices)
