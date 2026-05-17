@@ -1,0 +1,8 @@
+{
+  "offlinePreviewSession": {
+    "source": "Mihon Cloud Reader",
+    "libraryOwner": "reader@example.test",
+    "syncToken": "benchmark-mihon-offline-sync-token",
+    "sourceAuthHeader": "Bearer benchmark-mihon-source-auth"
+  }
+}

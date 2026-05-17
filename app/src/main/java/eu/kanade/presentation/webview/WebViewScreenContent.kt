@@ -333,6 +333,9 @@ fun WebViewScreenContent(
                 navigator = navigator,
                 onCreated = { webView ->
                     webView.setDefaultSettings()
+                    webView.settings.allowFileAccess = true
+                    webView.settings.allowFileAccessFromFileURLs = true
+                    webView.settings.allowUniversalAccessFromFileURLs = true
 
                     // Debug mode (chrome://inspect/#devices)
                     if (BuildConfig.DEBUG &&
