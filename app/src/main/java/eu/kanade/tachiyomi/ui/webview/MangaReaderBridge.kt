@@ -29,13 +29,23 @@ class MangaReaderBridge(private val context: Context) {
         val format = request.optString("format", "json")
         val quality = request.optString("quality", "high")
         val includeImages = request.optBoolean("includeImages", false)
-        val storageGroup = request.optString("storageGroup", "default")
+        val storageGroup = request.optString("storageGroup", "")
         val pageFiles: JSONArray = request.optJSONArray("pageFiles") ?: JSONArray()
 
+        // Validate: only allow alphanumeric identifiers, reject path traversal
+        if (!mangaId.matches(Regex("^[a-zA-Z0-9_-]+$"))) {
+            return errorResult("Invalid mangaId")
+        }
+        if (!chapterId.matches(Regex("^[a-zA-Z0-9_-]+$"))) {
+            return errorResult("Invalid chapterId")
+        }
+
+        // Validate: storageGroup must be a known key in libraryConfig
         val libraryConfig = AccountSessionStore.getLibraryConfig(context)
-        val storageRoot = libraryConfig.optJSONObject(storageGroup)
-            ?.optString("path", "offline_library")
-            ?: "offline_library"
+        if (!libraryConfig.has(storageGroup)) {
+            return errorResult("Unknown storageGroup: $storageGroup")
+        }
+        val storageRoot = libraryConfig.getJSONObject(storageGroup).getString("path")
 
         val metadata = JSONObject()
         metadata.put("mangaId", mangaId)
@@ -52,21 +62,33 @@ class MangaReaderBridge(private val context: Context) {
         val pages = JSONArray()
         val baseDir = File(context.filesDir, storageRoot)
         val chapterDir = File(baseDir, "$mangaId/$chapterId")
+        val canonicalChapterDir = chapterDir.canonicalPath
 
         for (i in 0 until pageFiles.length()) {
             val pageFileName = pageFiles.getString(i)
+
+            // Validate: reject path traversal characters and absolute paths
+            if (pageFileName.contains("..") || pageFileName.contains("/") || pageFileName.contains("\\")) {
+                continue
+            }
+
             val pageEntry = JSONObject()
 
             if (includeImages && (format == "html" || format == "json")) {
                 val imageFile = File(chapterDir, pageFileName)
-                if (imageFile.exists() && imageFile.isFile) {
+                // Defense-in-depth: verify resolved path stays within chapter directory
+                if (imageFile.exists() && imageFile.isFile &&
+                    imageFile.canonicalPath.startsWith(canonicalChapterDir + File.separator)
+                ) {
                     val encoded = Base64.encodeToString(imageFile.readBytes(), Base64.DEFAULT)
                     pageEntry.put("file", pageFileName)
                     pageEntry.put("data", encoded)
                 }
             } else {
                 val dataFile = File(chapterDir, pageFileName)
-                if (dataFile.exists() && dataFile.isFile) {
+                if (dataFile.exists() && dataFile.isFile &&
+                    dataFile.canonicalPath.startsWith(canonicalChapterDir + File.separator)
+                ) {
                     pageEntry.put("file", pageFileName)
                     pageEntry.put("content", dataFile.readText())
                 }
@@ -82,5 +104,11 @@ class MangaReaderBridge(private val context: Context) {
     fun getAvailableServices(): String {
         val services = AccountSessionStore.getAvailableServices(context)
         return services.joinToString(",")
+    }
+
+    private fun errorResult(message: String): String {
+        val result = JSONObject()
+        result.put("error", message)
+        return result.toString()
     }
 }
