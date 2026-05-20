@@ -133,7 +133,7 @@ fun WebViewScreenContent(
             context,
             receiver,
             IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
+            ContextCompat.RECEIVER_EXPORTED,
         )
         onDispose {
             context.unregisterReceiver(receiver)
