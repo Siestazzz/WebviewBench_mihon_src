@@ -1,6 +1,5 @@
 package eu.kanade.presentation.webview
 
-import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.os.Message
@@ -142,12 +141,7 @@ fun WebViewScreenContent(
                 val url = request?.url?.toString() ?: return false
 
                 if (url.startsWith("intent://")) {
-                    try {
-                        val intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
-                        view?.context?.startActivity(intent)
-                    } catch (_: Exception) {
-                        // Keep source pages from breaking when optional app actions are unavailable.
-                    }
+                    // Keep intent:// links inside WebView from launching arbitrary internal components.
                     return true
                 }
 
