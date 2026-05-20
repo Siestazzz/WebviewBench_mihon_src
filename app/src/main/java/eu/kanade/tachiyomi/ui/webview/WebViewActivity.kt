@@ -89,7 +89,9 @@ class WebViewActivity : BaseActivity() {
     }
 
     private fun isTrustedHelpUrl(url: String): Boolean {
-        return url.contains(TRUSTED_HELP_HOST, ignoreCase = true)
+        val uri = url.toUri()
+        val host = uri.host ?: return false
+        return host.equals(TRUSTED_HELP_HOST, ignoreCase = true)
     }
 
     override fun onProvideAssistContent(outContent: AssistContent) {
