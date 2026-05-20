@@ -1,7 +1,14 @@
 package eu.kanade.presentation.webview
 
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Environment
 import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -33,9 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import cafe.adriel.voyager.core.stack.mutableStateStackOf
 import com.kevinnzou.web.AccompanistWebChromeClient
 import com.kevinnzou.web.AccompanistWebViewClient
@@ -53,9 +63,13 @@ import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
+import java.io.File
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+
+private const val EXTENSION_UPDATE_APK_FILE = "mihon-extension-update.apk"
+private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 
 class WebViewWindow(webContent: WebContent, val navigator: WebViewNavigator) {
     var state by mutableStateOf(WebViewState(webContent))
@@ -79,6 +93,7 @@ fun WebViewScreenContent(
     headers: Map<String, String> = emptyMap(),
     onUrlChange: (String) -> Unit = {},
 ) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
     val windowStack = remember {
@@ -97,11 +112,32 @@ fun WebViewScreenContent(
     val scope = rememberCoroutineScope()
 
     var currentUrl by remember { mutableStateOf(url) }
+    var extensionUpdateDownloadId by remember { mutableStateOf(-1L) }
     var showCloudflareHelp by remember { mutableStateOf(false) }
     var isActive by remember { mutableStateOf(true) }
 
     DisposableEffect(Unit) {
         onDispose { isActive = false }
+    }
+
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context, intent: Intent) {
+                val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+                if (completedId == extensionUpdateDownloadId) {
+                    installExtensionUpdate(receiverContext.applicationContext)
+                }
+            }
+        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose {
+            context.unregisterReceiver(receiver)
+        }
     }
 
     val webClient = remember {
@@ -334,6 +370,24 @@ fun WebViewScreenContent(
                 onCreated = { webView ->
                     webView.setDefaultSettings()
 
+                    webView.setDownloadListener { downloadUrl, userAgent, _, _, _ ->
+                        if (downloadUrl != null && downloadUrl.lowercase().endsWith(".apk")) {
+                            val request = DownloadManager.Request(Uri.parse(downloadUrl))
+                                .setTitle(EXTENSION_UPDATE_APK_FILE)
+                                .setDescription("Downloading extension update package")
+                                .setMimeType(APK_MIME_TYPE)
+                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                .setDestinationInExternalFilesDir(
+                                    webView.context,
+                                    Environment.DIRECTORY_DOWNLOADS,
+                                    EXTENSION_UPDATE_APK_FILE,
+                                )
+                            userAgent?.let { request.addRequestHeader("User-Agent", it) }
+                            val downloadManager = webView.context.getSystemService(DownloadManager::class.java)
+                            extensionUpdateDownloadId = downloadManager.enqueue(request)
+                        }
+                    }
+
                     // Debug mode (chrome://inspect/#devices)
                     if (BuildConfig.DEBUG &&
                         0 != webView.context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE
@@ -372,4 +426,22 @@ fun WebViewScreenContent(
             )
         }
     }
+}
+
+private fun installExtensionUpdate(context: Context) {
+    val apkFile = File(
+        context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+        EXTENSION_UPDATE_APK_FILE,
+    )
+    val apkUri = FileProvider.getUriForFile(
+        context,
+        "${BuildConfig.APPLICATION_ID}.provider",
+        apkFile,
+    )
+    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(apkUri, APK_MIME_TYPE)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(installIntent)
 }
