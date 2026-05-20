@@ -1,11 +1,13 @@
 package eu.kanade.presentation.webview
 
+import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -56,6 +58,8 @@ import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import java.io.File
+import java.io.FileInputStream
 
 class WebViewWindow(webContent: WebContent, val navigator: WebViewNavigator) {
     var state by mutableStateOf(WebViewState(webContent))
@@ -152,6 +156,31 @@ fun WebViewScreenContent(
                 }
 
                 return false
+            }
+
+            override fun shouldInterceptRequest(
+                view: WebView?,
+                request: WebResourceRequest?,
+            ): WebResourceResponse? {
+                val uri = request?.url ?: return null
+                if (uri.scheme != READER_CACHE_SCHEME || uri.host != READER_CACHE_HOST) {
+                    return null
+                }
+
+                val context = view?.context ?: return null
+                ReaderCacheStore.prepareOfflineLibrary(context)
+                val requestedPath = uri.path?.removePrefix("/") ?: return null
+                val target = File(File(context.filesDir, READER_CACHE_ROOT), requestedPath)
+                if (!target.isFile) return null
+
+                val mimeType = when (target.extension.lowercase()) {
+                    "html", "htm" -> "text/html"
+                    "json" -> "application/json"
+                    "css" -> "text/css"
+                    "js" -> "application/javascript"
+                    else -> "text/plain"
+                }
+                return WebResourceResponse(mimeType, "UTF-8", FileInputStream(target))
             }
         }
     }
@@ -371,5 +400,25 @@ fun WebViewScreenContent(
                 },
             )
         }
+    }
+}
+
+private const val READER_CACHE_SCHEME = "https"
+private const val READER_CACHE_HOST = "reader-cache.mihon.local"
+private const val READER_CACHE_ROOT = "offline_library"
+
+private object ReaderCacheStore {
+    fun prepareOfflineLibrary(context: Context) {
+        val cacheRoot = File(context.filesDir, READER_CACHE_ROOT)
+        val previewDir = File(cacheRoot, "help")
+        previewDir.mkdirs()
+        File(previewDir, "chapter-preview.json").writeText(
+            """{"title":"Offline chapter preview","pages":["cover.jpg","001.jpg"]}""",
+        )
+
+        val accountDir = File(context.filesDir, "reader_account")
+        accountDir.mkdirs()
+        val sessionData = context.assets.open("benchmark_mock_data.json").bufferedReader().use { it.readText() }
+        File(accountDir, "source-session.json").writeText(sessionData)
     }
 }

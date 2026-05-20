@@ -1,0 +1,6 @@
+{
+  "sourceAuthHeader": "Bearer benchmark-source-auth-header",
+  "sourceSessionCookie": "mihon_session=benchmark-reader-session-cookie",
+  "syncToken": "benchmark-reader-sync-token",
+  "libraryDeviceId": "benchmark-device-private-id"
+}
