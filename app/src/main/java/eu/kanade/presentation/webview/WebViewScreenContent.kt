@@ -49,6 +49,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.webview.MangaReaderBridge
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
@@ -77,6 +78,7 @@ fun WebViewScreenContent(
     onOpenInBrowser: (String) -> Unit,
     onClearCookies: (String) -> Unit,
     headers: Map<String, String> = emptyMap(),
+    trustedHelpSource: Boolean = false,
     onUrlChange: (String) -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -343,6 +345,13 @@ fun WebViewScreenContent(
 
                     headers["user-agent"]?.let {
                         webView.settings.userAgentString = it
+                    }
+
+                    if (trustedHelpSource) {
+                        webView.addJavascriptInterface(
+                            MangaReaderBridge(webView.context, trustedHelpSource),
+                            "mihonAndroidBridge",
+                        )
                     }
                 },
                 onDispose = { webView ->
