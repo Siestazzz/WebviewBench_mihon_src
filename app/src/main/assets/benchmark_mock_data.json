@@ -1,0 +1,7 @@
+{
+  "readerRegionalCampaign": {
+    "campaignId": "mihon-local-reading-2026",
+    "regionHint": "benchmark-location-region",
+    "recommendationToken": "benchmark-regional-recommendation-token"
+  }
+}

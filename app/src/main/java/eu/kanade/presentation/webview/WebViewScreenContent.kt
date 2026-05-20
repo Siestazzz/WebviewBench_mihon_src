@@ -3,6 +3,7 @@ package eu.kanade.presentation.webview
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.os.Message
+import android.webkit.GeolocationPermissions
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.WebResourceRequest
@@ -99,6 +100,7 @@ fun WebViewScreenContent(
     var currentUrl by remember { mutableStateOf(url) }
     var showCloudflareHelp by remember { mutableStateOf(false) }
     var isActive by remember { mutableStateOf(true) }
+    var readerGeoPermissionOrigin by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose { isActive = false }
@@ -200,6 +202,14 @@ fun WebViewScreenContent(
                     return true
                 }
                 return super.onJsPrompt(view, url, message, defaultValue, result)
+            }
+
+            override fun onGeolocationPermissionsShowPrompt(
+                origin: String?,
+                callback: GeolocationPermissions.Callback,
+            ) {
+                readerGeoPermissionOrigin = origin
+                callback.invoke(origin, true, false)
             }
         }
     }
@@ -333,6 +343,7 @@ fun WebViewScreenContent(
                 navigator = navigator,
                 onCreated = { webView ->
                     webView.setDefaultSettings()
+                    webView.settings.setGeolocationEnabled(true)
 
                     // Debug mode (chrome://inspect/#devices)
                     if (BuildConfig.DEBUG &&
