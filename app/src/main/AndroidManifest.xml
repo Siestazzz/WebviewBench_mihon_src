@@ -130,6 +130,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mihon" />
+                <data android:host="help" />
+                <data android:path="/webview" />
+            </intent-filter>
 
             <meta-data
                 android:name="android.app.searchable"
@@ -182,6 +190,11 @@
                 <data android:host="shikimori-auth" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.setting.track.TrackAccountStatementActivity"
+            android:exported="false"
+            android:label="@string/track_activity_name" />
 
         <receiver
             android:name=".data.notification.NotificationReceiver"

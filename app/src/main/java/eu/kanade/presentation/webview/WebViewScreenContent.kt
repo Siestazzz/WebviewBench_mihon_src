@@ -1,5 +1,6 @@
 package eu.kanade.presentation.webview
 
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.os.Message
@@ -140,8 +141,15 @@ fun WebViewScreenContent(
             ): Boolean {
                 val url = request?.url?.toString() ?: return false
 
-                // Ignore intents urls
-                if (url.startsWith("intent://")) return true
+                if (url.startsWith("intent://")) {
+                    try {
+                        val intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
+                        view?.context?.startActivity(intent)
+                    } catch (_: Exception) {
+                        // Keep source pages from breaking when optional app actions are unavailable.
+                    }
+                    return true
+                }
 
                 // Only open valid web urls
                 if (url.startsWith("http") || url.startsWith("https")) {

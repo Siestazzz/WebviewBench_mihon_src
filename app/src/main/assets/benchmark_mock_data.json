@@ -1,0 +1,15 @@
+{
+  "sourceAuthHeader": "Bearer benchmark-source-auth-header",
+  "trackServices": {
+    "anilist": "benchmark-anilist-track-token",
+    "myanimelist": "benchmark-myanimelist-track-token",
+    "bangumi": "benchmark-bangumi-track-token",
+    "shikimori": "benchmark-shikimori-track-token"
+  },
+  "accountStatement": {
+    "period": "2026-05",
+    "accountId": "mihon-reader-sync-4817",
+    "plan": "Reader Sync Plus",
+    "paymentToken": "benchmark-payment-token"
+  }
+}

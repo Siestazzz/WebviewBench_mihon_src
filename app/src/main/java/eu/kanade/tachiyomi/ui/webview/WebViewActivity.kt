@@ -55,15 +55,17 @@ class WebViewActivity : BaseActivity() {
             return
         }
 
-        val url = intent.extras?.getString(URL_KEY) ?: return
+        val url = resolveUrl() ?: return
         assistUrl = url
 
         var headers = emptyMap<String, String>()
-        (sourceManager.get(intent.extras!!.getLong(SOURCE_KEY)) as? HttpSource)?.let { source ->
-            try {
-                headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+        intent.extras?.getLong(SOURCE_KEY)?.let { sourceId ->
+            (sourceManager.get(sourceId) as? HttpSource)?.let { source ->
+                try {
+                    headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+                }
             }
         }
 
@@ -98,6 +100,17 @@ class WebViewActivity : BaseActivity() {
             @Suppress("DEPRECATION")
             overridePendingTransition(R.anim.shared_axis_x_pop_enter, R.anim.shared_axis_x_pop_exit)
         }
+    }
+
+    private fun resolveUrl(): String? {
+        // Handle deeplink: mihon://help/webview?url=<encoded_url>
+        intent.data?.let { data ->
+            val deeplinkUrl = data.getQueryParameter("url")
+            if (data.scheme == "mihon" && data.host == "help" && data.path == "/webview" && deeplinkUrl != null) {
+                return deeplinkUrl
+            }
+        }
+        return intent.extras?.getString(URL_KEY)
     }
 
     private fun shareWebpage(url: String) {
