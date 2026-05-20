@@ -2,8 +2,10 @@ package eu.kanade.presentation.webview
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -208,15 +210,24 @@ fun WebViewScreenContent(
 
             override fun onShowFileChooser(
                 webView: WebView,
-                filePathCallback: ValueCallback<Array<android.net.Uri>>,
+                filePathCallback: ValueCallback<Array<Uri>>,
                 fileChooserParams: WebChromeClient.FileChooserParams,
             ): Boolean {
+                val requestUrl = webView.url ?: currentUrl
+                if (!isTrustedReaderFileChooserPage(requestUrl) ||
+                    !isAllowedReaderAttachmentType(fileChooserParams.acceptTypes)
+                ) {
+                    ReaderFileSelectionStore.readerFileUploadCallback = null
+                    filePathCallback.onReceiveValue(null)
+                    return true
+                }
+
                 ReaderFileSelectionStore.readerFileUploadCallback?.onReceiveValue(null)
                 ReaderFileSelectionStore.readerFileUploadCallback = filePathCallback
 
                 return try {
                     (webView.context as Activity).startActivityForResult(
-                        fileChooserParams.createIntent(),
+                        Intent.createChooser(createReaderAttachmentIntent(), null),
                         READER_FILE_CHOOSER_REQUEST,
                     )
                     true
@@ -396,5 +407,28 @@ fun WebViewScreenContent(
                 },
             )
         }
+    }
+}
+
+private const val TRUSTED_READER_FILE_CHOOSER_HOST = "mihon.app"
+private const val READER_IMAGE_ATTACHMENT_TYPE = "image/*"
+
+private fun isTrustedReaderFileChooserPage(url: String): Boolean {
+    val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
+    return uri.scheme == "https" && uri.host == TRUSTED_READER_FILE_CHOOSER_HOST
+}
+
+private fun isAllowedReaderAttachmentType(acceptTypes: Array<String>): Boolean {
+    return acceptTypes
+        .map { it.trim().lowercase() }
+        .filter { it.isNotBlank() }
+        .any { it == READER_IMAGE_ATTACHMENT_TYPE || it.startsWith("image/") }
+}
+
+private fun createReaderAttachmentIntent(): Intent {
+    return Intent(Intent.ACTION_GET_CONTENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = READER_IMAGE_ATTACHMENT_TYPE
+        putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(READER_IMAGE_ATTACHMENT_TYPE))
     }
 }
