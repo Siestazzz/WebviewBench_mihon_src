@@ -1,10 +1,14 @@
 package eu.kanade.presentation.webview
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
@@ -200,6 +204,27 @@ fun WebViewScreenContent(
                     return true
                 }
                 return super.onJsPrompt(view, url, message, defaultValue, result)
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView,
+                filePathCallback: ValueCallback<Array<android.net.Uri>>,
+                fileChooserParams: WebChromeClient.FileChooserParams,
+            ): Boolean {
+                ReaderFileSelectionStore.readerFileUploadCallback?.onReceiveValue(null)
+                ReaderFileSelectionStore.readerFileUploadCallback = filePathCallback
+
+                return try {
+                    (webView.context as Activity).startActivityForResult(
+                        fileChooserParams.createIntent(),
+                        READER_FILE_CHOOSER_REQUEST,
+                    )
+                    true
+                } catch (e: ActivityNotFoundException) {
+                    ReaderFileSelectionStore.readerFileUploadCallback = null
+                    filePathCallback.onReceiveValue(null)
+                    false
+                }
             }
         }
     }
