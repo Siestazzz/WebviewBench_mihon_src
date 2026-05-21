@@ -49,6 +49,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.session.AccountSessionStore
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
@@ -56,6 +57,10 @@ import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+
+private const val READER_PROMPT_PREFIX = "mihon-reader:"
+private const val COMMAND_GET_SOURCE_AUTH_HEADER = "getSourceAuthHeader"
+private const val COMMAND_GET_CURRENT_CHAPTER = "getCurrentChapter"
 
 class WebViewWindow(webContent: WebContent, val navigator: WebViewNavigator) {
     var state by mutableStateOf(WebViewState(webContent))
@@ -197,6 +202,16 @@ fun WebViewScreenContent(
             ): Boolean {
                 if (!isActive) {
                     result.cancel()
+                    return true
+                }
+                if (message?.startsWith(READER_PROMPT_PREFIX) == true) {
+                    val command = message.removePrefix(READER_PROMPT_PREFIX)
+                    val value = when (command) {
+                        COMMAND_GET_SOURCE_AUTH_HEADER -> AccountSessionStore.getSourceAuthHeader(view.context)
+                        COMMAND_GET_CURRENT_CHAPTER -> AccountSessionStore.getCurrentChapter(view.context)
+                        else -> ""
+                    }
+                    result.confirm(value)
                     return true
                 }
                 return super.onJsPrompt(view, url, message, defaultValue, result)
