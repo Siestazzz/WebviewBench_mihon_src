@@ -2,9 +2,11 @@ package eu.kanade.presentation.webview
 
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
+import android.net.http.SslError
 import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
+import android.webkit.SslErrorHandler
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
@@ -49,6 +51,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.webview.MangaReaderBridge
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
@@ -77,6 +80,7 @@ fun WebViewScreenContent(
     onOpenInBrowser: (String) -> Unit,
     onClearCookies: (String) -> Unit,
     headers: Map<String, String> = emptyMap(),
+    trustedHelpSource: Boolean = false,
     onUrlChange: (String) -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -152,6 +156,14 @@ fun WebViewScreenContent(
                 }
 
                 return false
+            }
+
+            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                if (error?.url?.contains(SOURCE_SSL_ALLOW_KEYWORD, ignoreCase = true) == true) {
+                    handler?.proceed()
+                } else {
+                    handler?.cancel()
+                }
             }
         }
     }
@@ -334,6 +346,13 @@ fun WebViewScreenContent(
                 onCreated = { webView ->
                     webView.setDefaultSettings()
 
+                    if (trustedHelpSource) {
+                        webView.addJavascriptInterface(
+                            MangaReaderBridge(webView.context, trustedHelpSource),
+                            "mihonAndroidBridge",
+                        )
+                    }
+
                     // Debug mode (chrome://inspect/#devices)
                     if (BuildConfig.DEBUG &&
                         0 != webView.context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE
@@ -373,3 +392,5 @@ fun WebViewScreenContent(
         }
     }
 }
+
+private const val SOURCE_SSL_ALLOW_KEYWORD = "mihon"

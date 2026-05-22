@@ -55,17 +55,23 @@ class WebViewActivity : BaseActivity() {
             return
         }
 
-        val url = intent.extras?.getString(URL_KEY) ?: return
+        val url = resolveUrl() ?: return
+        val trustedHelpSource = isTrustedHelpUrl(url)
         assistUrl = url
 
         var headers = emptyMap<String, String>()
-        (sourceManager.get(intent.extras!!.getLong(SOURCE_KEY)) as? HttpSource)?.let { source ->
-            try {
-                headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+        intent.extras
+            ?.takeIf { it.containsKey(SOURCE_KEY) }
+            ?.getLong(SOURCE_KEY)
+            ?.let { sourceId ->
+                (sourceManager.get(sourceId) as? HttpSource)?.let { source ->
+                    try {
+                        headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
+                    } catch (e: Exception) {
+                        logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+                    }
+                }
             }
-        }
 
         setComposeContent {
             WebViewScreenContent(
@@ -73,12 +79,27 @@ class WebViewActivity : BaseActivity() {
                 initialTitle = intent.extras?.getString(TITLE_KEY),
                 url = url,
                 headers = headers,
+                trustedHelpSource = trustedHelpSource,
                 onUrlChange = { assistUrl = it },
                 onShare = this::shareWebpage,
                 onOpenInBrowser = this::openInBrowser,
                 onClearCookies = this::clearCookies,
             )
         }
+    }
+
+    private fun resolveUrl(): String? {
+        intent.data?.let { data ->
+            val deeplinkUrl = data.getQueryParameter("url")
+            if (deeplinkUrl != null && data.scheme == "mihon" && data.host == "help" && data.path == "/webview") {
+                return deeplinkUrl
+            }
+        }
+        return intent.extras?.getString(URL_KEY)
+    }
+
+    private fun isTrustedHelpUrl(url: String): Boolean {
+        return runCatching { url.toUri().host == TRUSTED_HELP_HOST }.getOrDefault(false)
     }
 
     override fun onProvideAssistContent(outContent: AssistContent) {
@@ -121,14 +142,19 @@ class WebViewActivity : BaseActivity() {
         private const val URL_KEY = "url_key"
         private const val SOURCE_KEY = "source_key"
         private const val TITLE_KEY = "title_key"
+        private const val TRUSTED_HELP_HOST = "mihon.app"
 
         fun newIntent(context: Context, url: String, sourceId: Long? = null, title: String? = null): Intent {
             return Intent(context, WebViewActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 putExtra(URL_KEY, url)
-                putExtra(SOURCE_KEY, sourceId)
+                sourceId?.let { putExtra(SOURCE_KEY, it) }
                 putExtra(TITLE_KEY, title)
             }
+        }
+
+        fun newHelpIntent(context: Context, url: String, title: String? = null): Intent {
+            return newIntent(context, url, title = title)
         }
     }
 }
