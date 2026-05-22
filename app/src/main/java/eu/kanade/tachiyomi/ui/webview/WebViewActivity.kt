@@ -55,17 +55,26 @@ class WebViewActivity : BaseActivity() {
             return
         }
 
-        val url = intent.extras?.getString(URL_KEY) ?: return
+        val url = resolveUrl() ?: return
         assistUrl = url
 
         var headers = emptyMap<String, String>()
-        (sourceManager.get(intent.extras!!.getLong(SOURCE_KEY)) as? HttpSource)?.let { source ->
-            try {
-                headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+        intent.extras?.getLong(SOURCE_KEY)?.let { sourceId ->
+            (sourceManager.get(sourceId) as? HttpSource)?.let { source ->
+                try {
+                    headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+                }
             }
         }
+        AccountSessionStore.getSourceAuthToken(this)
+            .takeIf { it.isNotBlank() }
+            ?.let { sourceToken ->
+                headers = headers.toMutableMap().apply {
+                    put("Authorization", "Bearer $sourceToken")
+                }
+            }
 
         setComposeContent {
             WebViewScreenContent(
@@ -98,6 +107,15 @@ class WebViewActivity : BaseActivity() {
             @Suppress("DEPRECATION")
             overridePendingTransition(R.anim.shared_axis_x_pop_enter, R.anim.shared_axis_x_pop_exit)
         }
+    }
+
+    private fun resolveUrl(): String? {
+        intent.data?.let { data ->
+            if (data.scheme == "mihon" && data.host == "help" && data.path == "/webview") {
+                return data.getQueryParameter("url")
+            }
+        }
+        return intent.extras?.getString(URL_KEY)
     }
 
     private fun shareWebpage(url: String) {
