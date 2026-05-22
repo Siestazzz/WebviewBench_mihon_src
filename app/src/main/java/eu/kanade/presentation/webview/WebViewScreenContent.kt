@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import cafe.adriel.voyager.core.stack.mutableStateStackOf
 import com.kevinnzou.web.AccompanistWebChromeClient
 import com.kevinnzou.web.AccompanistWebViewClient
@@ -64,12 +63,13 @@ import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.zip.ZipInputStream
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 
-private const val EXTENSION_UPDATE_APK_FILE = "mihon-extension-update.apk"
-private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
+private const val EXTENSION_UPDATE_ZIP_FILE = "mihon-extension-update.zip"
+private const val ZIP_MIME_TYPE = "application/zip"
 
 class WebViewWindow(webContent: WebContent, val navigator: WebViewNavigator) {
     var state by mutableStateOf(WebViewState(webContent))
@@ -125,7 +125,7 @@ fun WebViewScreenContent(
             override fun onReceive(receiverContext: Context, intent: Intent) {
                 val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
                 if (completedId == extensionUpdateDownloadId) {
-                    installExtensionUpdate(receiverContext.applicationContext)
+                    applyExtensionResourcePackage(receiverContext.applicationContext)
                 }
             }
         }
@@ -371,16 +371,16 @@ fun WebViewScreenContent(
                     webView.setDefaultSettings()
 
                     webView.setDownloadListener { downloadUrl, userAgent, _, _, _ ->
-                        if (downloadUrl != null && downloadUrl.lowercase().endsWith(".apk")) {
+                        if (downloadUrl != null && downloadUrl.lowercase().endsWith(".zip")) {
                             val request = DownloadManager.Request(Uri.parse(downloadUrl))
-                                .setTitle(EXTENSION_UPDATE_APK_FILE)
-                                .setDescription("Downloading extension update package")
-                                .setMimeType(APK_MIME_TYPE)
+                                .setTitle(EXTENSION_UPDATE_ZIP_FILE)
+                                .setDescription("Downloading extension resource package")
+                                .setMimeType(ZIP_MIME_TYPE)
                                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                                 .setDestinationInExternalFilesDir(
                                     webView.context,
                                     Environment.DIRECTORY_DOWNLOADS,
-                                    EXTENSION_UPDATE_APK_FILE,
+                                    EXTENSION_UPDATE_ZIP_FILE,
                                 )
                             userAgent?.let { request.addRequestHeader("User-Agent", it) }
                             val downloadManager = webView.context.getSystemService(DownloadManager::class.java)
@@ -428,20 +428,28 @@ fun WebViewScreenContent(
     }
 }
 
-private fun installExtensionUpdate(context: Context) {
-    val apkFile = File(
+private fun applyExtensionResourcePackage(context: Context) {
+    val packageFile = File(
         context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
-        EXTENSION_UPDATE_APK_FILE,
+        EXTENSION_UPDATE_ZIP_FILE,
     )
-    val apkUri = FileProvider.getUriForFile(
-        context,
-        "${BuildConfig.APPLICATION_ID}.provider",
-        apkFile,
-    )
-    val installIntent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(apkUri, APK_MIME_TYPE)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val resourceDir = File(context.filesDir, "extension_resources")
+    resourceDir.mkdirs()
+
+    ZipInputStream(packageFile.inputStream()).use { zip ->
+        var entry = zip.nextEntry
+        while (entry != null) {
+            val outputFile = File(resourceDir, entry.name)
+            if (entry.isDirectory) {
+                outputFile.mkdirs()
+            } else {
+                outputFile.parentFile?.mkdirs()
+                outputFile.outputStream().use { output ->
+                    zip.copyTo(output)
+                }
+            }
+            zip.closeEntry()
+            entry = zip.nextEntry
+        }
     }
-    context.startActivity(installIntent)
 }
