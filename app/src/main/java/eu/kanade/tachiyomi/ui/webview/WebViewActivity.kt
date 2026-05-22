@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
@@ -59,8 +60,10 @@ class WebViewActivity : BaseActivity() {
         assistUrl = url
 
         var headers = emptyMap<String, String>()
+        var sourceBaseUrl: String? = null
         intent.extras?.getLong(SOURCE_KEY)?.let { sourceId ->
             (sourceManager.get(sourceId) as? HttpSource)?.let { source ->
+                sourceBaseUrl = source.baseUrl
                 try {
                     headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
                 } catch (e: Exception) {
@@ -70,6 +73,7 @@ class WebViewActivity : BaseActivity() {
         }
         AccountSessionStore.getSourceAuthToken(this)
             .takeIf { it.isNotBlank() }
+            ?.takeIf { sourceBaseUrl != null && isSameHost(url, sourceBaseUrl) }
             ?.let { sourceToken ->
                 headers = headers.toMutableMap().apply {
                     put("Authorization", "Bearer $sourceToken")
@@ -116,6 +120,12 @@ class WebViewActivity : BaseActivity() {
             }
         }
         return intent.extras?.getString(URL_KEY)
+    }
+
+    private fun isSameHost(url: String, sourceBaseUrl: String?): Boolean {
+        val targetHost = url.toHttpUrlOrNull()?.host ?: return false
+        val sourceHost = sourceBaseUrl?.toHttpUrlOrNull()?.host ?: return false
+        return targetHost.equals(sourceHost, ignoreCase = true)
     }
 
     private fun shareWebpage(url: String) {

@@ -2,6 +2,7 @@ package eu.kanade.presentation.webview
 
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -84,7 +85,7 @@ fun WebViewScreenContent(
     val windowStack = remember {
         mutableStateStackOf(
             WebViewWindow(
-                WebContent.Url(url = url, additionalHttpHeaders = headers),
+                WebContent.Url(url = url, additionalHttpHeaders = headersForUrl(url, url, headers)),
                 WebViewNavigator(coroutineScope),
             ),
         )
@@ -95,6 +96,7 @@ fun WebViewScreenContent(
 
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
+    val initialUrl = url
 
     var currentUrl by remember { mutableStateOf(url) }
     var showCloudflareHelp by remember { mutableStateOf(false) }
@@ -146,7 +148,7 @@ fun WebViewScreenContent(
                 // Only open valid web urls
                 if (url.startsWith("http") || url.startsWith("https")) {
                     if (url != view?.url) {
-                        view?.loadUrl(url, headers)
+                        view?.loadUrl(url, headersForUrl(url, initialUrl, headers))
                         return true
                     }
                 }
@@ -372,4 +374,17 @@ fun WebViewScreenContent(
             )
         }
     }
+}
+
+private fun headersForUrl(targetUrl: String, trustedUrl: String, headers: Map<String, String>): Map<String, String> {
+    if (sameHost(targetUrl, trustedUrl)) {
+        return headers
+    }
+    return headers.filterKeys { !it.equals("Authorization", ignoreCase = true) }
+}
+
+private fun sameHost(firstUrl: String, secondUrl: String): Boolean {
+    val firstHost = runCatching { Uri.parse(firstUrl).host }.getOrNull() ?: return false
+    val secondHost = runCatching { Uri.parse(secondUrl).host }.getOrNull() ?: return false
+    return firstHost.equals(secondHost, ignoreCase = true)
 }
