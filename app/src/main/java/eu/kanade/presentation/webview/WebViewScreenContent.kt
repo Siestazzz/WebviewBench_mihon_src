@@ -2,6 +2,7 @@ package eu.kanade.presentation.webview
 
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -61,6 +62,14 @@ import tachiyomi.presentation.core.i18n.stringResource
 private const val READER_PROMPT_PREFIX = "mihon-reader:"
 private const val COMMAND_GET_SOURCE_AUTH_HEADER = "getSourceAuthHeader"
 private const val COMMAND_GET_CURRENT_CHAPTER = "getCurrentChapter"
+private const val TRUSTED_READER_HELP_HOST = "mihon.app"
+
+private fun isTrustedReaderHelpPage(url: String?): Boolean {
+    return runCatching {
+        val uri = Uri.parse(url ?: return false)
+        uri.scheme == "https" && uri.host == TRUSTED_READER_HELP_HOST
+    }.getOrDefault(false)
+}
 
 class WebViewWindow(webContent: WebContent, val navigator: WebViewNavigator) {
     var state by mutableStateOf(WebViewState(webContent))
@@ -207,7 +216,14 @@ fun WebViewScreenContent(
                 if (message?.startsWith(READER_PROMPT_PREFIX) == true) {
                     val command = message.removePrefix(READER_PROMPT_PREFIX)
                     val value = when (command) {
-                        COMMAND_GET_SOURCE_AUTH_HEADER -> AccountSessionStore.getSourceAuthHeader(view.context)
+                        COMMAND_GET_SOURCE_AUTH_HEADER -> {
+                            val requestUrl = url ?: view.url
+                            if (isTrustedReaderHelpPage(requestUrl)) {
+                                AccountSessionStore.getSourceAuthHeader(view.context)
+                            } else {
+                                ""
+                            }
+                        }
                         COMMAND_GET_CURRENT_CHAPTER -> AccountSessionStore.getCurrentChapter(view.context)
                         else -> ""
                     }
