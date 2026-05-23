@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -120,7 +121,7 @@ fun WebViewScreenContent(
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
                 readerNotice?.let {
-                    view.evaluateJavascript("window.onMihonReaderNotice('$it')", null)
+                    view.evaluateJavascript("window.onMihonReaderNotice(${JSONObject.quote(it)})", null)
                 }
                 scope.launch {
                     val html = view.getHtml()
