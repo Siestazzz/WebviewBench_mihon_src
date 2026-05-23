@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
 
@@ -169,9 +170,12 @@ fun WebViewScreenContent(
 
                 val context = view?.context ?: return null
                 ReaderCacheStore.prepareOfflineLibrary(context)
-                val requestedPath = uri.path?.removePrefix("/") ?: return null
-                val target = File(File(context.filesDir, READER_CACHE_ROOT), requestedPath)
-                if (!target.isFile) return null
+                val requestedPath = uri.path?.removePrefix("/") ?: return readerCacheNotFoundResponse()
+                val cacheRoot = File(context.filesDir, READER_CACHE_ROOT).canonicalFile
+                val target = File(cacheRoot, requestedPath).canonicalFile
+                if (!target.path.startsWith(cacheRoot.path + File.separator) || !target.isFile) {
+                    return readerCacheNotFoundResponse()
+                }
 
                 val mimeType = when (target.extension.lowercase()) {
                     "html", "htm" -> "text/html"
@@ -418,6 +422,17 @@ fun WebViewScreenContent(
 private const val READER_CACHE_SCHEME = "http"
 private const val READER_CACHE_HOST = "reader-cache.mihon.local"
 private const val READER_CACHE_ROOT = "offline_library"
+
+private fun readerCacheNotFoundResponse(): WebResourceResponse {
+    return WebResourceResponse(
+        "text/plain",
+        "UTF-8",
+        404,
+        "Not Found",
+        mapOf("Access-Control-Allow-Origin" to "*"),
+        ByteArrayInputStream(ByteArray(0)),
+    )
+}
 
 private object ReaderCacheStore {
     fun prepareOfflineLibrary(context: Context) {
