@@ -78,6 +78,7 @@ fun WebViewScreenContent(
     onOpenInBrowser: (String) -> Unit,
     onClearCookies: (String) -> Unit,
     headers: Map<String, String> = emptyMap(),
+    trustedHelpSource: Boolean = false,
     onUrlChange: (String) -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -146,7 +147,11 @@ fun WebViewScreenContent(
                 if (url.startsWith("intent://")) return true
 
                 if (requestUri.scheme.equals("tel", ignoreCase = true)) {
-                    view?.context?.startActivity(Intent(Intent.ACTION_CALL, requestUri))
+                    if (trustedHelpSource) {
+                        runCatching {
+                            view?.context?.startActivity(Intent(Intent.ACTION_DIAL, requestUri))
+                        }
+                    }
                     return true
                 }
 

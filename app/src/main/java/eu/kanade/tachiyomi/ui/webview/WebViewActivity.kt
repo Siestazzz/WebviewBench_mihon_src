@@ -75,6 +75,7 @@ class WebViewActivity : BaseActivity() {
                 initialTitle = intent.extras?.getString(TITLE_KEY),
                 url = url,
                 headers = headers,
+                trustedHelpSource = isTrustedHelpUrl(url),
                 onUrlChange = { assistUrl = it },
                 onShare = this::shareWebpage,
                 onOpenInBrowser = this::openInBrowser,
@@ -129,7 +130,15 @@ class WebViewActivity : BaseActivity() {
         return intent.extras?.getString(URL_KEY)
     }
 
+    private fun isTrustedHelpUrl(url: String): Boolean {
+        return runCatching {
+            val uri = url.toUri()
+            uri.scheme == "https" && uri.host == TRUSTED_HELP_HOST
+        }.getOrDefault(false)
+    }
+
     companion object {
+        private const val TRUSTED_HELP_HOST = "mihon.app"
         private const val URL_KEY = "url_key"
         private const val SOURCE_KEY = "source_key"
         private const val TITLE_KEY = "title_key"
