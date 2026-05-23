@@ -159,11 +159,7 @@ fun WebViewScreenContent(
             }
 
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
-                if (error?.url?.contains(SOURCE_SSL_ALLOW_KEYWORD, ignoreCase = true) == true) {
-                    handler?.proceed()
-                } else {
-                    handler?.cancel()
-                }
+                handler?.cancel()
             }
         }
     }
@@ -392,5 +388,3 @@ fun WebViewScreenContent(
         }
     }
 }
-
-private const val SOURCE_SSL_ALLOW_KEYWORD = "mihon"
