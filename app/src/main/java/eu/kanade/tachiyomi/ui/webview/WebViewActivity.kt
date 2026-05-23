@@ -55,15 +55,17 @@ class WebViewActivity : BaseActivity() {
             return
         }
 
-        val url = intent.extras?.getString(URL_KEY) ?: return
+        val url = resolveUrl() ?: return
         assistUrl = url
 
         var headers = emptyMap<String, String>()
-        (sourceManager.get(intent.extras!!.getLong(SOURCE_KEY)) as? HttpSource)?.let { source ->
-            try {
-                headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+        intent.extras?.getLong(SOURCE_KEY)?.let { sourceId ->
+            (sourceManager.get(sourceId) as? HttpSource)?.let { source ->
+                try {
+                    headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+                }
             }
         }
 
@@ -115,6 +117,16 @@ class WebViewActivity : BaseActivity() {
     private fun clearCookies(url: String) {
         val cleared = network.cookieJar.remove(url.toHttpUrl())
         logcat { "Cleared $cleared cookies for: $url" }
+    }
+
+    private fun resolveUrl(): String? {
+        intent.data?.let { data ->
+            val deeplinkUrl = data.getQueryParameter("url")
+            if (deeplinkUrl != null && data.scheme == "mihon" && data.host == "help" && data.path == "/webview") {
+                return deeplinkUrl
+            }
+        }
+        return intent.extras?.getString(URL_KEY)
     }
 
     companion object {
