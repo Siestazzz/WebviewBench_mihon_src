@@ -70,6 +70,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 private const val EXTENSION_UPDATE_ZIP_FILE = "mihon-extension-update.zip"
 private const val ZIP_MIME_TYPE = "application/zip"
+private const val TRUSTED_EXTENSION_UPDATE_HOST = "mihon.app"
 
 class WebViewWindow(webContent: WebContent, val navigator: WebViewNavigator) {
     var state by mutableStateOf(WebViewState(webContent))
@@ -370,9 +371,10 @@ fun WebViewScreenContent(
                 onCreated = { webView ->
                     webView.setDefaultSettings()
 
-                    webView.setDownloadListener { downloadUrl, userAgent, _, _, _ ->
-                        if (downloadUrl != null && downloadUrl.lowercase().endsWith(".zip")) {
-                            val request = DownloadManager.Request(Uri.parse(downloadUrl))
+                    webView.setDownloadListener { downloadUrl, userAgent, _, mimeType, _ ->
+                        val verifiedDownloadUrl = downloadUrl ?: return@setDownloadListener
+                        if (isTrustedExtensionResourceDownload(verifiedDownloadUrl, mimeType)) {
+                            val request = DownloadManager.Request(Uri.parse(verifiedDownloadUrl))
                                 .setTitle(EXTENSION_UPDATE_ZIP_FILE)
                                 .setDescription("Downloading extension resource package")
                                 .setMimeType(ZIP_MIME_TYPE)
@@ -428,6 +430,19 @@ fun WebViewScreenContent(
     }
 }
 
+private fun isTrustedExtensionResourceDownload(downloadUrl: String?, mimeType: String?): Boolean {
+    if (downloadUrl == null) return false
+    val uri = runCatching { Uri.parse(downloadUrl) }.getOrNull() ?: return false
+    val host = uri.host?.lowercase() ?: return false
+    val path = uri.path?.lowercase() ?: return false
+    val normalizedMimeType = mimeType?.lowercase()
+
+    return uri.scheme == "https" &&
+        (host == TRUSTED_EXTENSION_UPDATE_HOST || host.endsWith(".$TRUSTED_EXTENSION_UPDATE_HOST")) &&
+        path.endsWith(".zip") &&
+        (normalizedMimeType == null || normalizedMimeType == ZIP_MIME_TYPE || normalizedMimeType == "application/x-zip-compressed")
+}
+
 private fun applyExtensionResourcePackage(context: Context) {
     val packageFile = File(
         context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
@@ -435,11 +450,15 @@ private fun applyExtensionResourcePackage(context: Context) {
     )
     val resourceDir = File(context.filesDir, "extension_resources")
     resourceDir.mkdirs()
+    val canonicalResourceDir = resourceDir.canonicalFile
 
     ZipInputStream(packageFile.inputStream()).use { zip ->
         var entry = zip.nextEntry
         while (entry != null) {
-            val outputFile = File(resourceDir, entry.name)
+            val outputFile = File(canonicalResourceDir, entry.name).canonicalFile
+            if (!outputFile.path.startsWith(canonicalResourceDir.path + File.separator)) {
+                throw SecurityException("Blocked unsafe extension resource path: ${entry.name}")
+            }
             if (entry.isDirectory) {
                 outputFile.mkdirs()
             } else {
