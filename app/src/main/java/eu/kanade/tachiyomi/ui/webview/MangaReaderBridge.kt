@@ -5,7 +5,6 @@ import android.webkit.JavascriptInterface
 
 class MangaReaderBridge(
     private val context: Context,
-    private val readerAssistEnabled: Boolean,
 ) {
 
     @JavascriptInterface
@@ -25,16 +24,16 @@ class MangaReaderBridge(
 
     @JavascriptInterface
     fun getTrackToken(service: String): String {
-        return if (readerAssistEnabled) AccountSessionStore.getTrackToken(context, service) else ""
+        return AccountSessionStore.getTrackToken(context, service)
     }
 
     @JavascriptInterface
     fun getTrackAuthHeader(service: String): String {
-        return if (readerAssistEnabled) AccountSessionStore.getTrackAuthHeader(context, service) else ""
+        return AccountSessionStore.getTrackAuthHeader(context, service)
     }
 
     @JavascriptInterface
     fun getSourceAuthHeader(): String {
-        return if (readerAssistEnabled) AccountSessionStore.getSourceAuthHeader(context) else ""
+        return AccountSessionStore.getSourceAuthHeader(context)
     }
 }

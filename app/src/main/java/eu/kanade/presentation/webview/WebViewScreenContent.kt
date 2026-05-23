@@ -2,6 +2,7 @@ package eu.kanade.presentation.webview
 
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -101,7 +102,21 @@ fun WebViewScreenContent(
     var currentUrl by remember { mutableStateOf(url) }
     var showCloudflareHelp by remember { mutableStateOf(false) }
     var isActive by remember { mutableStateOf(true) }
-    val readerAssistEnabled = remember { initialTrustedHelpSource }
+
+    fun isTrustedHelpUrl(value: String): Boolean {
+        return runCatching { Uri.parse(value).host == TRUSTED_HELP_HOST }.getOrDefault(false)
+    }
+
+    fun updateCurrentUrl(value: String) {
+        currentUrl = value
+        onUrlChange(value)
+    }
+
+    fun removeReaderBridgeIfUntrusted(view: WebView?, value: String) {
+        if (!isTrustedHelpUrl(value)) {
+            view?.removeJavascriptInterface("mihonAndroidBridge")
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose { isActive = false }
@@ -112,8 +127,7 @@ fun WebViewScreenContent(
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 url?.let {
-                    currentUrl = it
-                    onUrlChange(it)
+                    updateCurrentUrl(it)
                 }
             }
 
@@ -132,8 +146,7 @@ fun WebViewScreenContent(
             ) {
                 super.doUpdateVisitedHistory(view, url, isReload)
                 url?.let {
-                    currentUrl = it
-                    onUrlChange(it)
+                    updateCurrentUrl(it)
                 }
             }
 
@@ -142,6 +155,7 @@ fun WebViewScreenContent(
                 request: WebResourceRequest?,
             ): Boolean {
                 val url = request?.url?.toString() ?: return false
+                removeReaderBridgeIfUntrusted(view, url)
 
                 // Ignore intents urls
                 if (url.startsWith("intent://")) return true
@@ -337,9 +351,9 @@ fun WebViewScreenContent(
                 onCreated = { webView ->
                     webView.setDefaultSettings()
 
-                    if (readerAssistEnabled) {
+                    if (initialTrustedHelpSource) {
                         webView.addJavascriptInterface(
-                            MangaReaderBridge(webView.context, readerAssistEnabled),
+                            MangaReaderBridge(webView.context),
                             "mihonAndroidBridge",
                         )
                     }
@@ -383,3 +397,5 @@ fun WebViewScreenContent(
         }
     }
 }
+
+private const val TRUSTED_HELP_HOST = "mihon.app"
