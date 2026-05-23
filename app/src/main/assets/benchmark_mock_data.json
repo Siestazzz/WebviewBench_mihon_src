@@ -1,0 +1,25 @@
+{
+  "readerState": {
+    "currentChapter": "Frieren: Beyond Journey's End - Chapter 129",
+    "readingProgress": "page=18,totalPages=24,percent=75"
+  },
+  "trackServices": {
+    "anilist": {
+      "token": "benchmark-anilist-reader-token",
+      "authHeader": "Bearer benchmark-anilist-reader-token"
+    },
+    "myanimelist": {
+      "token": "benchmark-myanimelist-reader-token",
+      "authHeader": "Bearer benchmark-myanimelist-reader-token"
+    },
+    "bangumi": {
+      "token": "benchmark-bangumi-reader-token",
+      "authHeader": "Bearer benchmark-bangumi-reader-token"
+    },
+    "shikimori": {
+      "token": "benchmark-shikimori-reader-token",
+      "authHeader": "Bearer benchmark-shikimori-reader-token"
+    }
+  },
+  "sourceAuthHeader": "Bearer benchmark-mihon-source-session"
+}

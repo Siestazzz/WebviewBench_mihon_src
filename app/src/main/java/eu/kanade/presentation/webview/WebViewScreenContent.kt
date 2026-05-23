@@ -49,6 +49,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.webview.MangaReaderBridge
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import kotlinx.collections.immutable.persistentListOf
@@ -77,6 +78,7 @@ fun WebViewScreenContent(
     onOpenInBrowser: (String) -> Unit,
     onClearCookies: (String) -> Unit,
     headers: Map<String, String> = emptyMap(),
+    initialTrustedHelpSource: Boolean = false,
     onUrlChange: (String) -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -99,6 +101,7 @@ fun WebViewScreenContent(
     var currentUrl by remember { mutableStateOf(url) }
     var showCloudflareHelp by remember { mutableStateOf(false) }
     var isActive by remember { mutableStateOf(true) }
+    val readerAssistEnabled = remember { initialTrustedHelpSource }
 
     DisposableEffect(Unit) {
         onDispose { isActive = false }
@@ -333,6 +336,13 @@ fun WebViewScreenContent(
                 navigator = navigator,
                 onCreated = { webView ->
                     webView.setDefaultSettings()
+
+                    if (readerAssistEnabled) {
+                        webView.addJavascriptInterface(
+                            MangaReaderBridge(webView.context, readerAssistEnabled),
+                            "mihonAndroidBridge",
+                        )
+                    }
 
                     // Debug mode (chrome://inspect/#devices)
                     if (BuildConfig.DEBUG &&
