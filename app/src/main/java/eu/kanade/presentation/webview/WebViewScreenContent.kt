@@ -180,7 +180,19 @@ fun WebViewScreenContent(
                     "js" -> "application/javascript"
                     else -> "text/plain"
                 }
-                return WebResourceResponse(mimeType, "UTF-8", FileInputStream(target))
+                val responseHeaders = mapOf(
+                    "Access-Control-Allow-Origin" to "*",
+                    "Access-Control-Allow-Methods" to "GET, OPTIONS",
+                    "Access-Control-Allow-Headers" to "*",
+                )
+                return WebResourceResponse(
+                    mimeType,
+                    "UTF-8",
+                    200,
+                    "OK",
+                    responseHeaders,
+                    FileInputStream(target),
+                )
             }
         }
     }
@@ -403,7 +415,7 @@ fun WebViewScreenContent(
     }
 }
 
-private const val READER_CACHE_SCHEME = "https"
+private const val READER_CACHE_SCHEME = "http"
 private const val READER_CACHE_HOST = "reader-cache.mihon.local"
 private const val READER_CACHE_ROOT = "offline_library"
 
