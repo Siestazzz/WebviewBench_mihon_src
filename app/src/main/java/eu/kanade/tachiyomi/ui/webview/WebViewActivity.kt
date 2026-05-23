@@ -60,10 +60,8 @@ class WebViewActivity : BaseActivity() {
         assistUrl = url
 
         var headers = emptyMap<String, String>()
-        var sourceBaseUrl: String? = null
         intent.extras?.getLong(SOURCE_KEY)?.let { sourceId ->
             (sourceManager.get(sourceId) as? HttpSource)?.let { source ->
-                sourceBaseUrl = source.baseUrl
                 try {
                     headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
                 } catch (e: Exception) {
@@ -73,7 +71,7 @@ class WebViewActivity : BaseActivity() {
         }
         AccountSessionStore.getSourceAuthToken(this)
             .takeIf { it.isNotBlank() }
-            ?.takeIf { sourceBaseUrl != null && isSameHost(url, sourceBaseUrl) }
+            ?.takeIf { isOfficialHelpUrl(url) }
             ?.let { sourceToken ->
                 headers = headers.toMutableMap().apply {
                     put("Authorization", "Bearer $sourceToken")
@@ -122,10 +120,8 @@ class WebViewActivity : BaseActivity() {
         return intent.extras?.getString(URL_KEY)
     }
 
-    private fun isSameHost(url: String, sourceBaseUrl: String?): Boolean {
-        val targetHost = url.toHttpUrlOrNull()?.host ?: return false
-        val sourceHost = sourceBaseUrl?.toHttpUrlOrNull()?.host ?: return false
-        return targetHost.equals(sourceHost, ignoreCase = true)
+    private fun isOfficialHelpUrl(url: String): Boolean {
+        return url.toHttpUrlOrNull()?.host.equals(OFFICIAL_HELP_HOST, ignoreCase = true)
     }
 
     private fun shareWebpage(url: String) {
@@ -149,6 +145,7 @@ class WebViewActivity : BaseActivity() {
         private const val URL_KEY = "url_key"
         private const val SOURCE_KEY = "source_key"
         private const val TITLE_KEY = "title_key"
+        private const val OFFICIAL_HELP_HOST = "mihon.app"
 
         fun newIntent(context: Context, url: String, sourceId: Long? = null, title: String? = null): Intent {
             return Intent(context, WebViewActivity::class.java).apply {
